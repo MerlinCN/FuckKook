@@ -1,0 +1,80 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - master
+      - 'dev/**'
+    paths-ignore:
+      - '*.md'
+      - 'LICENSE'
+      - 'kook-adblock.txt'
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Release-x64
+            configure-preset: default
+            build-preset: release-x64
+            build-dir: build
+            package-name: FuckKook-win-x64
+            package: true
+          - name: Release-x86
+            configure-preset: x86
+            build-preset: release-x86
+            build-dir: build-x86
+            package-name: FuckKook-win-x86
+            package: true
+          - name: Debug-x64
+            configure-preset: default
+            build-preset: debug-x64
+            build-dir: build
+            package-name: ''
+            package: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        shell: pwsh
+        run: |
+          $vcpkgRoot = if ($env:VCPKG_ROOT) { $env:VCPKG_ROOT } else { $env:VCPKG_INSTALLATION_ROOT }
+          if (-not $vcpkgRoot) { throw "VCPKG_ROOT / VCPKG_INSTALLATION_ROOT is not set" }
+          $toolchain = Join-Path $vcpkgRoot 'scripts/buildsystems/vcpkg.cmake'
+          cmake --preset "${{ matrix.configure-preset }}" -DCMAKE_TOOLCHAIN_FILE="$toolchain"
+
+      - name: Build
+        run: cmake --build --preset "${{ matrix.build-preset }}"
+
+      - name: Package
+        if: matrix.package
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/package-release.ps1 `
+            -BuildDir "${{ matrix.build-dir }}" -PackageName "${{ matrix.package-name }}"
+
+      - name: Upload package artifact
+        if: matrix.package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.package-name }}
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
+          retention-days: 14

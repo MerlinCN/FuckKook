@@ -63,6 +63,8 @@ CMakeUserPresets.json
 /tools/launcher/*.pdb
 /tools/launcher/*.ilk
 
+# Local packaging output (keep ready-to-ship release files tracked)
+/dist/*
 # BUT: the ready-to-ship package in dist/ is part of the release, keep it
 !/dist/KookClean/version.dll
 !/dist/*.exe

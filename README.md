@@ -37,7 +37,7 @@ cmake --build --preset release-x86
 - 编译与链接启用了 `/Brepro` 和 `/PDBALTPATH:%_PDB%`，PE 时间戳与 PDB 路径信息已做确定性处理。
 - 在相同的 MSVC 编译器版本（如 VS 2022 17.9）和 Windows SDK 版本下，不同机器、不同磁盘目录构建出的 Release 二进制文件哈希一致。
 
-打包给启动器使用时，目录结构应为：
+打包给启动器使用时，目录结构应为（也可直接运行 `tools/package-release.ps1 -BuildDir build` 自动生成 zip 和 SHA-256 校验文件）：
 
 ```text
 KOOK 根目录（含 KOOK.exe）/
@@ -46,6 +46,17 @@ KOOK 根目录（含 KOOK.exe）/
    ├─ version.dll
    └─ kook-adblock.txt
 ```
+
+# CI / CD（GitHub Actions）
+
+仓库内置两条流水线（位于 `.github/workflows/`）：
+
+- **Build（CI）**：推送到 `master` 或 `dev/**`、向 `master` 发起 PR 时自动运行，在 `windows-2022` 上编译 `Release x64`、`Release x86`、`Debug x64`。其中 Release 包会作为 Actions Artifact 上传（保留 14 天），可直接下载测试。
+- **Release（CD）**：
+  - 推送以 `v` 开头的标签（如 `git tag v1.0.0 && git push origin v1.0.0`），会自动构建 x64 / x86 发布包并创建 GitHub Release，附带 zip 压缩包及 `.sha256` 校验文件。
+  - 也可在 GitHub 的 Actions 页面手动运行 `Release`：输入标签名会创建 Release；标签留空则只构建测试包，不发布。
+
+CI 使用 GitHub Runner 预装的 vcpkg（读取 `VCPKG_ROOT` / `VCPKG_INSTALLATION_ROOT` 环境变量，不写死路径），依赖版本同样由仓库中的 `vcpkg-configuration.json` baseline 锁定。
 
 # 用法
 将内容解压到你的kook根目录，不是app-xxxx里面，就是外面的根目录

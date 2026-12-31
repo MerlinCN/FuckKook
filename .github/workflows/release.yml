@@ -1,0 +1,97 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag to create (leave empty to only build packages)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - configure-preset: default
+            build-preset: release-x64
+            build-dir: build
+            suffix: win-x64
+          - configure-preset: x86
+            build-preset: release-x86
+            build-dir: build-x86
+            suffix: win-x86
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve package tag
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.tag_name }}" -ne "") {
+            $tag = "${{ inputs.tag_name }}"
+          }
+          $tag = $tag -replace '[^A-Za-z0-9._-]', '-'
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Configure CMake
+        shell: pwsh
+        run: |
+          $vcpkgRoot = if ($env:VCPKG_ROOT) { $env:VCPKG_ROOT } else { $env:VCPKG_INSTALLATION_ROOT }
+          if (-not $vcpkgRoot) { throw "VCPKG_ROOT / VCPKG_INSTALLATION_ROOT is not set" }
+          $toolchain = Join-Path $vcpkgRoot 'scripts/buildsystems/vcpkg.cmake'
+          cmake --preset "${{ matrix.configure-preset }}" -DCMAKE_TOOLCHAIN_FILE="$toolchain"
+
+      - name: Build
+        run: cmake --build --preset "${{ matrix.build-preset }}"
+
+      - name: Package
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/package-release.ps1 `
+            -BuildDir "${{ matrix.build-dir }}" `
+            -PackageName "FuckKook-${{ steps.meta.outputs.tag }}-${{ matrix.suffix }}"
+
+      - name: Upload release packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-packages-${{ matrix.suffix }}
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.tag_name != '')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-packages-*
+          path: release
+          merge-multiple: true
+
+      - name: Create release and upload assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: |
+            release/*.zip
+            release/*.zip.sha256
