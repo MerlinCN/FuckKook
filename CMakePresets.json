@@ -1,0 +1,49 @@
+{
+  "version": 2,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 20,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "default",
+      "displayName": "Visual Studio 2022 (x64)",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_CONFIGURATION_TYPES": "Debug;Release"
+      }
+    },
+    {
+      "name": "x86",
+      "displayName": "Visual Studio 2022 (Win32)",
+      "inherits": "default",
+      "architecture": "Win32",
+      "binaryDir": "${sourceDir}/build-x86"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "release-x64",
+      "configurePreset": "default",
+      "configuration": "Release"
+    },
+    {
+      "name": "debug-x64",
+      "configurePreset": "default",
+      "configuration": "Debug"
+    },
+    {
+      "name": "release-x86",
+      "configurePreset": "x86",
+      "configuration": "Release"
+    },
+    {
+      "name": "debug-x86",
+      "configurePreset": "x86",
+      "configuration": "Debug"
+    }
+  ]
+}

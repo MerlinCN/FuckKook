@@ -59,6 +59,8 @@ function Resolve-DllPath {
     }
     $root = Split-Path -Parent $PSScriptRoot
     $candidates = @(
+        (Join-Path $root 'build\Release\version.dll'),
+        (Join-Path $root 'out\build\x64-Release\Release\version.dll'),
         (Join-Path $root 'x64\Release\version.dll'),
         (Join-Path $root 'Release\version.dll'),
         (Join-Path $root 'dist\KookClean\version.dll'),
@@ -67,7 +69,7 @@ function Resolve-DllPath {
     foreach ($candidate in $candidates) {
         if (Test-Path -LiteralPath $candidate) { return (Resolve-Path -LiteralPath $candidate).Path }
     }
-    throw 'version.dll not found. Build Release|x64 first, or pass -DllPath.'
+    throw 'version.dll not found. Build the CMake release-x64 preset first, or pass -DllPath.'
 }
 
 function Resolve-ConfigPath {

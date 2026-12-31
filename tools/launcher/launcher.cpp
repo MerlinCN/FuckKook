@@ -5,7 +5,7 @@
 //      复制进每一个 app-<版本>\ 目录（只认里面已经有 KOOK.exe 的目录，避免写进解压到一半的目录）；
 //   2. 然后启动同目录的官方 KOOK.exe（Squirrel 启动器），命令行参数原样透传。
 //
-// 编译：tools\build-launcher.cmd（MSVC x64，/utf-8）
+// 编译：CMake 目标 StartKOOK（MSVC x64，/utf-8，静态 CRT /MT）
 // 依赖：无（只用 kernel32/user32），x64 静态运行时，单个 exe 可直接分发。
 
 #include <windows.h>
