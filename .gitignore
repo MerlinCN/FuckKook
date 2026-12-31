@@ -39,7 +39,6 @@
 /vcpkg_installed/
 
 # CMake build trees and presets
-/Build/
 /build*/
 /out/
 cmake-build-*/
@@ -57,11 +56,6 @@ CMakeUserPresets.json
 
 # Generated payload header (built from payload.js into build dir)
 /UserFiles/kookclean_payload.h
-
-# launcher build leftovers
-/tools/launcher/*.obj
-/tools/launcher/*.pdb
-/tools/launcher/*.ilk
 
 # Local packaging output (keep ready-to-ship release files tracked)
 /dist/*

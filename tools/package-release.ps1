@@ -27,7 +27,7 @@ if (-not (Test-Path -LiteralPath $launcher)) { throw "StartKOOK.exe not found in
 
 $config = Join-Path $root 'kook-adblock.txt'
 if (-not (Test-Path -LiteralPath $config)) {
-    $config = Join-Path $PSScriptRoot 'kook-adblock.txt'
+    throw "kook-adblock.txt not found in $root"
 }
 
 $outFull = [System.IO.Path]::GetFullPath($OutputDir)

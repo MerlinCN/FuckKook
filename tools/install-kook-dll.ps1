@@ -11,23 +11,22 @@
   This script only copies the files into the app-* folders that exist right now.
   It does NOT register any scheduled task, does not start any watchdog and leaves
   nothing resident - it is a one-shot copy. AFTER A KOOK UPDATE a brand new
-  app-<version> folder appears without the DLL, so run the launcher again:
+  app-<version> folder appears without the DLL, so run it again:
 
-    dist\\install.cmd "<KOOK root>"      or      dist\\StartKOOK.exe
+    powershell -NoProfile -ExecutionPolicy Bypass -File tools\install-kook-dll.ps1 -KookRoot "<KOOK root>"
 
-  The launcher (tools\\launcher\\launcher.cpp) does exactly this: enumerate the
-  app-* folders that already contain KOOK.exe, copy KookClean\\version.dll +
-  kook-adblock.txt into each of them, then start the real KOOK.exe.
+  The StartKOOK.exe launcher (tools\launcher\launcher.cpp) does the same copy on
+  start before launching the real KOOK.exe.
 
   Usage:
-    powershell -NoProfile -ExecutionPolicy Bypass -File install-kook-dll.ps1
-    powershell -NoProfile -ExecutionPolicy Bypass -File install-kook-dll.ps1 -KookRoot "D:\KOOK\KOOK"
-    powershell -NoProfile -ExecutionPolicy Bypass -File install-kook-dll.ps1 -Uninstall
+    powershell -NoProfile -ExecutionPolicy Bypass -File tools\install-kook-dll.ps1
+    powershell -NoProfile -ExecutionPolicy Bypass -File tools\install-kook-dll.ps1 -KookRoot "D:\KOOK\KOOK"
+    powershell -NoProfile -ExecutionPolicy Bypass -File tools\install-kook-dll.ps1 -Uninstall
 
   Options:
     -KookRoot    KOOK install root, default E:\KOOK\KOOK
-    -DllPath     version.dll to install (default: auto-detect in the project)
-    -ConfigPath  selector config (kook-adblock.txt), default tools\kook-adblock.txt
+    -DllPath     version.dll to install (default: auto-detect in the CMake build tree)
+    -ConfigPath  selector config (kook-adblock.txt), default root kook-adblock.txt
     -Uninstall   remove version.dll + kook-adblock.txt from every app-* folder
     -Quiet       no console output, log file only
 
@@ -60,11 +59,7 @@ function Resolve-DllPath {
     $root = Split-Path -Parent $PSScriptRoot
     $candidates = @(
         (Join-Path $root 'build\Release\version.dll'),
-        (Join-Path $root 'out\build\x64-Release\Release\version.dll'),
-        (Join-Path $root 'x64\Release\version.dll'),
-        (Join-Path $root 'Release\version.dll'),
-        (Join-Path $root 'dist\KookClean\version.dll'),
-        (Join-Path $root 'version.dll')
+        (Join-Path $root 'out\build\x64-Release\Release\version.dll')
     )
     foreach ($candidate in $candidates) {
         if (Test-Path -LiteralPath $candidate) { return (Resolve-Path -LiteralPath $candidate).Path }
@@ -77,7 +72,8 @@ function Resolve-ConfigPath {
         if (Test-Path -LiteralPath $ConfigPath) { return (Resolve-Path -LiteralPath $ConfigPath).Path }
         throw "ConfigPath not found: $ConfigPath"
     }
-    $candidate = Join-Path $PSScriptRoot 'kook-adblock.txt'
+    $root = Split-Path -Parent $PSScriptRoot
+    $candidate = Join-Path $root 'kook-adblock.txt'
     if (Test-Path -LiteralPath $candidate) { return (Resolve-Path -LiteralPath $candidate).Path }
     return ''
 }
